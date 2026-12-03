@@ -1,0 +1,172 @@
+{
+  "version": "20261203021226",
+  "trainedAt": "2026-12-03T02:12:26.256908+00:00",
+  "syntheticData": false,
+  "currency": "PEN",
+  "architecture": {
+    "window": 12,
+    "features": [
+      "log1p(importe) en z-score",
+      "sin(mes)",
+      "cos(mes)"
+    ],
+    "layers": "LSTM(16) > Dropout(0.1) > LSTM(8) > Dense(16, relu) > Dense(1)",
+    "loss": "mse",
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "batch_size": 16,
+    "max_epochs": 150,
+    "early_stopping_patience": 15,
+    "epochs_run": 82,
+    "seed": 42
+  },
+  "hyperparameter_search": [
+    {
+      "name": "small",
+      "units": [
+        16,
+        8
+      ],
+      "learning_rate": 0.001,
+      "batch_size": 16,
+      "val_loss": 1.10366,
+      "epochs_run": 82
+    },
+    {
+      "name": "medium",
+      "units": [
+        32,
+        16
+      ],
+      "learning_rate": 0.001,
+      "batch_size": 16,
+      "val_loss": 1.14189,
+      "epochs_run": 66
+    },
+    {
+      "name": "large",
+      "units": [
+        64,
+        32
+      ],
+      "learning_rate": 0.0005,
+      "batch_size": 16,
+      "val_loss": 1.17083,
+      "epochs_run": 49
+    }
+  ],
+  "selected": "small",
+  "data": {
+    "buildings_used": 1,
+    "buildings_skipped": [],
+    "train_windows": 13,
+    "validation_windows": 3,
+    "test_windows": 10,
+    "split": "70 % de los meses de cada edificio para entrenar / 30 % mas reciente para evaluar; proyeccion directa a 6 meses; las metricas agregan los horizontes 1 a 6",
+    "ranges": {
+      "1": {
+        "train": [
+          "2022-12",
+          "2025-08"
+        ],
+        "test": [
+          "2025-09",
+          "2026-11"
+        ]
+      }
+    },
+    "cleaning": {
+      "received": 534,
+      "invalid_dropped": 0,
+      "duplicates_dropped": 0,
+      "interpolated_months": 0,
+      "segments_cut": 0
+    }
+  },
+  "metrics": {
+    "lstm": {
+      "mae": 2178.05,
+      "rmse": 2714.28,
+      "r2": -0.0892
+    },
+    "baselines": {
+      "last_value": {
+        "mae": 2911.81,
+        "rmse": 3601.83,
+        "r2": -0.918
+      },
+      "moving_average_12": {
+        "mae": 2195.4,
+        "rmse": 2748.01,
+        "r2": -0.1165
+      },
+      "seasonal_naive": {
+        "mae": 1861.01,
+        "rmse": 2800.47,
+        "r2": -0.1595
+      }
+    },
+    "improves_on_best_baseline": false,
+    "best_baseline": "seasonal_naive",
+    "by_horizon": [
+      {
+        "horizon": 1,
+        "lstm_mae": 2137.81,
+        "best_baseline_mae": 1718.64
+      },
+      {
+        "horizon": 2,
+        "lstm_mae": 2086.13,
+        "best_baseline_mae": 1673.87
+      },
+      {
+        "horizon": 3,
+        "lstm_mae": 2243.74,
+        "best_baseline_mae": 2002.97
+      },
+      {
+        "horizon": 4,
+        "lstm_mae": 2262.63,
+        "best_baseline_mae": 1987.58
+      },
+      {
+        "horizon": 5,
+        "lstm_mae": 2322.7,
+        "best_baseline_mae": 1897.6
+      },
+      {
+        "horizon": 6,
+        "lstm_mae": 2015.31,
+        "best_baseline_mae": 1885.38
+      }
+    ]
+  },
+  "metrics_per_building": [
+    {
+      "buildingId": 1,
+      "test_windows": 10,
+      "mae": 2178.05
+    }
+  ],
+  "residual_rmse": 2714.28,
+  "log_rmse_by_horizon": [
+    0.2019,
+    0.204,
+    0.2174,
+    0.2122,
+    0.2205,
+    0.2
+  ],
+  "building_stats": {
+    "1": {
+      "mean": 9.23268753257364,
+      "std": 0.15509932303151747,
+      "lastPeriod": "2026-11"
+    }
+  },
+  "limitations": [
+    "Los egresos reales son pocos y ruidosos; el LSTM puede no superar a una línea base simple.",
+    "Las proyecciones son estimaciones de apoyo, no valores garantizados.",
+    "No incorpora eventos extraordinarios (obras, multas) que no estén en el historial."
+  ]
+}
