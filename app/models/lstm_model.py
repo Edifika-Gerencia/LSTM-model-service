@@ -1,8 +1,8 @@
 """Arquitectura LSTM.
 
-Salida   : 6 valores (proyeccion directa de los 6 meses siguientes) relativos al promedio z de la ventana.
+Salida   : 6 valores (proyeccion directa de los 6 meses siguientes) como cambio respecto al mismo mes del anio anterior.
 Entrada  : (12 meses, 3 caracteristicas) = [log-importe en z-score, sin(mes), cos(mes)]
-Capas    : LSTM(u1, return_sequences) -> Dropout(0.1) -> LSTM(u2) -> Dense(16, relu) -> Dense(1, lineal)
+Capas    : LSTM(u1, return_sequences) -> Dropout(0.1) -> LSTM(u2) -> Dense(16, relu) -> Dense(6, lineal)
 Perdida  : MSE (sobre la variable normalizada)     Optimizador: Adam (lr configurable, clipnorm=1.0)
 Regulariz: Dropout + EarlyStopping(patience=15, restore_best_weights) sobre la validacion cronologica.
 Los candidatos de hiperparametros se comparan con la perdida de validacion (ultimo 20 % del tramo de

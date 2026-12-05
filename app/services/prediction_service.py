@@ -12,7 +12,8 @@ from app.schemas.prediction import ForecastPoint, HistoryPoint, PredictionRespon
 from app.services.training_service import InsufficientDataError
 
 log = logging.getLogger("edifika.ai.prediction")
-DISCLAIMER = "Estimación de apoyo basada en el historial registrado; no es un valor garantizado."
+DISCLAIMER = ("Estimación de apoyo basada en el historial registrado; no es un valor garantizado. "
+              "Incluye solo gastos recurrentes (también en los montos reales mostrados): no reparaciones ni obras extraordinarias.")
 
 
 def _respond(series: pd.Series, building_id: int, horizon: int, demo: bool, t0: float) -> PredictionResponse:

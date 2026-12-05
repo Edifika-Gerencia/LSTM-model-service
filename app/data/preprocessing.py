@@ -1,7 +1,8 @@
 """Preparacion de datos.
 
 Transformaciones (en orden):
- 1. Limpieza: se descartan registros sin fecha valida, con importe nulo/<=0 o duplicados (mismo `id`).
+ 1. Limpieza: se descartan registros sin fecha valida, con importe nulo/<=0 o duplicados (mismo `id`), y los gastos
+    EXTRAORDINARIOS (reparaciones y obras): solo se proyectan los recurrentes.
  2. Agregacion: suma de egresos por (edificio, mes calendario). El mes en curso se excluye (esta incompleto).
  3. Meses sin registros dentro del rango: la ausencia NO se interpreta como gasto 0 (no hay forma de saber si
     no hubo gasto o si no se registro). Huecos de hasta `max_gap_fill` meses se interpolan linealmente (en log);
@@ -10,7 +11,7 @@ Transformaciones (en orden):
  5. Z-score por edificio con media/desviacion calculadas SOLO con los meses de entrenamiento (sin data leakage).
  6. Caracteristicas por mes: z-score del log-importe + seno/coseno del mes del anio (estacionalidad).
  7. Ventanas moviles de 12 meses -> los 6 meses siguientes (proyeccion DIRECTA, sin recursion); nunca se mezclan edificios.
- 8. El objetivo se expresa respecto al promedio z de la ventana; prediccion = promedio de la ventana + salida del modelo.
+ 8. El objetivo es el cambio respecto al mismo mes del anio anterior; prediccion = ese mes + salida del modelo.
 """
 from dataclasses import dataclass
 
@@ -25,6 +26,7 @@ class CleanReport:
     received: int = 0
     invalid_dropped: int = 0
     duplicates_dropped: int = 0
+    extraordinary_dropped: int = 0
     interpolated_months: int = 0
     segments_cut: int = 0
 
@@ -34,7 +36,7 @@ def clean_records(records: list[dict], today: pd.Timestamp | None = None) -> tup
     if not records:
         return pd.DataFrame(columns=["building_id", "period", "amount"]), rep
     df = pd.DataFrame(records)
-    for c in ("buildingId", "amount", "expenseDate"):
+    for c in ("buildingId", "amount", "expenseDate", "category"):
         if c not in df:
             df[c] = None
     if "id" in df:
@@ -48,6 +50,12 @@ def clean_records(records: list[dict], today: pd.Timestamp | None = None) -> tup
     rep.invalid_dropped = int((~ok).sum())
     df = df[ok].copy()
     df["building_id"] = df["building_id"].astype(int)
+    # shortcut: "obra" = mantenimiento de mas de 3 veces la mediana del edificio; usar un campo propio si Payment lo agrega
+    maint = df["category"].eq("MAINTENANCE")
+    usual = df["amount"].where(maint).groupby(df["building_id"]).transform("median")
+    extra = df["category"].eq("REPAIRS") | (maint & df["amount"].gt(3 * usual))
+    rep.extraordinary_dropped = int(extra.sum())
+    df = df[~extra].copy()
     df["period"] = df["date"].dt.to_period("M")
     current = pd.Period(today if today is not None else pd.Timestamp.today(), "M")
     df = df[df["period"] < current]                       # solo meses cerrados
@@ -96,10 +104,9 @@ def encode(log_values: np.ndarray, periods, mean: float, std: float) -> np.ndarr
 
 
 def make_windows(feats: np.ndarray, window: int, horizon: int, first_target: int = 0, last_target: int | None = None):
-    """Para cada t: X = feats[t-window:t]; y[h] = z[t+h] - media(z de la ventana), h = 0..horizon-1.
+    """Para cada t: X = feats[t-window:t]; y[h] = z[t+h] - z[t+h-12], h = 0..horizon-1 (requiere window = 12).
 
-    Los objetivos se expresan respecto al promedio de la ventana (no respecto al ultimo mes), de modo que
-    el modelo aprende el nivel esperado de los proximos meses sin quedarse en "cambio cero".
+    El modelo parte del mismo mes del anio anterior y aprende solo cuanto cambia.
     t va de max(window, first_target) a last_target (por defecto n - horizon)."""
     n = len(feats)
     last = n - horizon if last_target is None else last_target
@@ -107,6 +114,6 @@ def make_windows(feats: np.ndarray, window: int, horizon: int, first_target: int
     if not ts:
         return np.empty((0, window, feats.shape[1]), "float32"), np.empty((0, horizon), "float32"), []
     X = np.stack([feats[t - window:t] for t in ts])
-    anchor = X[:, :, 0].mean(axis=1, keepdims=True)
+    anchor = X[:, :horizon, 0]                           # mismos meses, un anio antes
     y = np.stack([feats[t:t + horizon, 0] for t in ts]) - anchor
     return X, y.astype("float32"), ts

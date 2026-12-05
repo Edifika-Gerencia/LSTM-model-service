@@ -50,7 +50,8 @@ class Predictor:
             mean, std = zstats(logv)                      # edificio no visto: estadisticos de su propio historial
             source = "historial del edificio"
         x = encode(logv[-W:], series.index[-W:], mean, std)[None]
-        z = float(x[0, :, 0].mean()) + self.model(x, training=False).numpy().reshape(-1)   # proyeccion directa
+        out_z = self.model(x, training=False).numpy().reshape(-1)
+        z = x[0, :len(out_z), 0] + out_z                    # mismo mes del anio anterior + cambio (proyeccion directa)
         out = [(series.index[-1] + (h + 1), float(np.expm1(z[h] * std + mean))) for h in range(horizon)]
         return out, source
 

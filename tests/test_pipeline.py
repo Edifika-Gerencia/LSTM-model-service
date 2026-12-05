@@ -52,9 +52,16 @@ def test_windows_are_12_months_and_never_mix_buildings():
     feats = encode(logv, ser.index, mean, std)
     X, y, ts_ = make_windows(feats, 12, 6)
     assert X.shape == (30 - 12 - 6 + 1, 12, 3) and y.shape == (13, 6)
-    # objetivo h = z[t+h] - promedio z de la ventana de 12 meses del MISMO edificio
-    assert np.isclose(y[0, 0], feats[12, 0] - feats[:12, 0].mean())
-    assert np.isclose(y[0, 5], feats[17, 0] - feats[:12, 0].mean())
+    # objetivo h = z[t+h] - z del mismo mes un anio antes, del MISMO edificio
+    assert np.isclose(y[0, 0], feats[12, 0] - feats[0, 0])
+    assert np.isclose(y[0, 5], feats[17, 0] - feats[5, 0])
+
+
+def test_extraordinary_expenses_are_excluded():
+    r = [{**rec(i, 1, "2026-01-05", a), "category": c} for i, (c, a) in enumerate(
+        [("MAINTENANCE", 500), ("MAINTENANCE", 520), ("MAINTENANCE", 5200), ("REPAIRS", 90), ("INSURANCE", 4000)], 1)]
+    m, rep = clean_records(r, today=TODAY)
+    assert rep.extraordinary_dropped == 2 and m.iloc[0]["amount"] == 500 + 520 + 4000
 
 
 def test_zscore_uses_only_training_months(monkeypatch):

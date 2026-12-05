@@ -96,7 +96,7 @@ def train(monthly: pd.DataFrame, report: CleanReport | None = None, synthetic: b
     _, cand, model, epochs_run = best
 
     # --- evaluacion en unidades monetarias sobre el 30 % mas reciente (todos los horizontes 1..6) ---
-    pz = Xte[:, :, 0].mean(axis=1, keepdims=True) + model.predict(Xte, verbose=0)    # promedio de la ventana + salida
+    pz = Xte[:, :Hn, 0] + model.predict(Xte, verbose=0)    # mismo mes del anio anterior + salida
     mean = np.array([c["mean"] for c in test_ctx])[:, None]; std = np.array([c["std"] for c in test_ctx])[:, None]
     pred = np.expm1(pz * std + mean)
     actual = np.stack([c["actual"] for c in test_ctx])
@@ -132,7 +132,8 @@ def train(monthly: pd.DataFrame, report: CleanReport | None = None, synthetic: b
         "syntheticData": synthetic,
         "currency": s.currency,
         "architecture": {"window": W, "features": ["log1p(importe) en z-score", "sin(mes)", "cos(mes)"],
-                         "layers": f"LSTM({cand['units'][0]}) > Dropout(0.1) > LSTM({cand['units'][1]}) > Dense(16, relu) > Dense(1)",
+                         "target": "cambio respecto al mismo mes del año anterior (solo gastos recurrentes)",
+                         "layers": f"LSTM({cand['units'][0]}) > Dropout(0.1) > LSTM({cand['units'][1]}) > Dense(16, relu) > Dense({Hn})",
                          "loss": "mse", "optimizer": "Adam", "learning_rate": cand["learning_rate"],
                          "batch_size": cand["batch_size"], "max_epochs": lstm_model.MAX_EPOCHS,
                          "early_stopping_patience": lstm_model.PATIENCE, "epochs_run": epochs_run, "seed": s.seed},
@@ -151,7 +152,7 @@ def train(monthly: pd.DataFrame, report: CleanReport | None = None, synthetic: b
         "limitations": [
             "Los egresos reales son pocos y ruidosos; el LSTM puede no superar a una línea base simple.",
             "Las proyecciones son estimaciones de apoyo, no valores garantizados.",
-            "No incorpora eventos extraordinarios (obras, multas) que no estén en el historial.",
+            "Solo proyecta gastos recurrentes: excluye reparaciones y obras extraordinarias.",
         ] + (["MODELO ENTRENADO CON DATOS SINTÉTICOS: solo válido para probar el pipeline, no para decisiones reales."] if synthetic else []),
     }
     tmp_m = s.metadata_path.with_suffix(".tmp")

@@ -1,6 +1,6 @@
 {
-  "version": "20261203021226",
-  "trainedAt": "2026-12-03T02:12:26.256908+00:00",
+  "version": "20261205050309",
+  "trainedAt": "2026-12-05T05:03:09.016531+00:00",
   "syntheticData": false,
   "currency": "PEN",
   "architecture": {
@@ -10,14 +10,15 @@
       "sin(mes)",
       "cos(mes)"
     ],
-    "layers": "LSTM(16) > Dropout(0.1) > LSTM(8) > Dense(16, relu) > Dense(1)",
+    "target": "cambio respecto al mismo mes del año anterior (solo gastos recurrentes)",
+    "layers": "LSTM(64) > Dropout(0.1) > LSTM(32) > Dense(16, relu) > Dense(6)",
     "loss": "mse",
     "optimizer": "Adam",
-    "learning_rate": 0.001,
+    "learning_rate": 0.0005,
     "batch_size": 16,
     "max_epochs": 150,
     "early_stopping_patience": 15,
-    "epochs_run": 82,
+    "epochs_run": 70,
     "seed": 42
   },
   "hyperparameter_search": [
@@ -29,8 +30,8 @@
       ],
       "learning_rate": 0.001,
       "batch_size": 16,
-      "val_loss": 1.10366,
-      "epochs_run": 82
+      "val_loss": 0.04214,
+      "epochs_run": 88
     },
     {
       "name": "medium",
@@ -40,8 +41,8 @@
       ],
       "learning_rate": 0.001,
       "batch_size": 16,
-      "val_loss": 1.14189,
-      "epochs_run": 66
+      "val_loss": 0.03543,
+      "epochs_run": 67
     },
     {
       "name": "large",
@@ -51,11 +52,11 @@
       ],
       "learning_rate": 0.0005,
       "batch_size": 16,
-      "val_loss": 1.17083,
-      "epochs_run": 49
+      "val_loss": 0.03348,
+      "epochs_run": 70
     }
   ],
-  "selected": "small",
+  "selected": "large",
   "data": {
     "buildings_used": 1,
     "buildings_skipped": [],
@@ -79,65 +80,66 @@
       "received": 534,
       "invalid_dropped": 0,
       "duplicates_dropped": 0,
+      "extraordinary_dropped": 30,
       "interpolated_months": 0,
       "segments_cut": 0
     }
   },
   "metrics": {
     "lstm": {
-      "mae": 2178.05,
-      "rmse": 2714.28,
-      "r2": -0.0892
+      "mae": 284.04,
+      "rmse": 331.19,
+      "r2": 0.9541
     },
     "baselines": {
       "last_value": {
-        "mae": 2911.81,
-        "rmse": 3601.83,
-        "r2": -0.918
+        "mae": 1812.19,
+        "rmse": 2380.91,
+        "r2": -1.3747
       },
       "moving_average_12": {
-        "mae": 2195.4,
-        "rmse": 2748.01,
-        "r2": -0.1165
+        "mae": 1148.47,
+        "rmse": 1607.79,
+        "r2": -0.0829
       },
       "seasonal_naive": {
-        "mae": 1861.01,
-        "rmse": 2800.47,
-        "r2": -0.1595
+        "mae": 471.25,
+        "rmse": 510.53,
+        "r2": 0.8908
       }
     },
-    "improves_on_best_baseline": false,
+    "improves_on_best_baseline": true,
     "best_baseline": "seasonal_naive",
     "by_horizon": [
       {
         "horizon": 1,
-        "lstm_mae": 2137.81,
-        "best_baseline_mae": 1718.64
+        "lstm_mae": 359.27,
+        "best_baseline_mae": 532.77
       },
       {
         "horizon": 2,
-        "lstm_mae": 2086.13,
-        "best_baseline_mae": 1673.87
+        "lstm_mae": 287.92,
+        "best_baseline_mae": 505.86
       },
       {
         "horizon": 3,
-        "lstm_mae": 2243.74,
-        "best_baseline_mae": 2002.97
+        "lstm_mae": 279.76,
+        "best_baseline_mae": 496.16
       },
       {
         "horizon": 4,
-        "lstm_mae": 2262.63,
-        "best_baseline_mae": 1987.58
+        "lstm_mae": 314.56,
+        "best_baseline_mae": 482.85
       },
       {
         "horizon": 5,
-        "lstm_mae": 2322.7,
-        "best_baseline_mae": 1897.6
+        "lstm_mae": 233.31,
+        "best_baseline_mae": 410.68
       },
       {
         "horizon": 6,
-        "lstm_mae": 2015.31,
-        "best_baseline_mae": 1885.38
+        "lstm_mae": 229.42,
+        "best_baseline_mae": 399.19
       }
     ]
   },
@@ -145,28 +147,28 @@
     {
       "buildingId": 1,
       "test_windows": 10,
-      "mae": 2178.05
+      "mae": 284.04
     }
   ],
-  "residual_rmse": 2714.28,
+  "residual_rmse": 331.19,
   "log_rmse_by_horizon": [
-    0.2019,
-    0.204,
-    0.2174,
-    0.2122,
-    0.2205,
-    0.2
+    0.0381,
+    0.0303,
+    0.0305,
+    0.0328,
+    0.0273,
+    0.0246
   ],
   "building_stats": {
     "1": {
-      "mean": 9.23268753257364,
-      "std": 0.15509932303151747,
+      "mean": 9.192062739396027,
+      "std": 0.14706476854609546,
       "lastPeriod": "2026-11"
     }
   },
   "limitations": [
     "Los egresos reales son pocos y ruidosos; el LSTM puede no superar a una línea base simple.",
     "Las proyecciones son estimaciones de apoyo, no valores garantizados.",
-    "No incorpora eventos extraordinarios (obras, multas) que no estén en el historial."
+    "Solo proyecta gastos recurrentes: excluye reparaciones y obras extraordinarias."
   ]
 }
